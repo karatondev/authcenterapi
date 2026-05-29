@@ -1,7 +1,6 @@
 package repository
 
 import (
-	"authcenterapi/internal/provider"
 	model "authcenterapi/model/entity"
 	"context"
 	"net"
@@ -9,15 +8,16 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"zaplio/shared/pkg/logger"
 )
 
 type tokenRepo struct {
-	logger provider.ILogger
+	logger logger.ILogger
 	conn   *pgx.Conn
 }
 
 // NewTokenRepository creates a new token repository
-func NewTokenRepository(logger provider.ILogger, conn *pgx.Conn) TokenRepository {
+func NewTokenRepository(logger logger.ILogger, conn *pgx.Conn) TokenRepository {
 	return &tokenRepo{
 		logger: logger,
 		conn:   conn,
@@ -87,11 +87,11 @@ func (r *tokenRepo) Create(ctx context.Context, token *model.TokenAccess) error 
 		token.RevokedAt, token.RevokedBy, token.CreatedAt, token.UpdatedAt)
 
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to create token error %v, user_id %s, token_type %s", err, token.UserID, token.TokenType)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to create token error %v, user_id %s, token_type %s", err, token.UserID, token.TokenType)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Token created successfully token_id %s, user_id %s, token_type %s", token.ID, token.UserID, token.TokenType)
+	r.logger.Infofctx(logger.AppLog, ctx, "Token created successfully token_id %s, user_id %s, token_type %s", token.ID, token.UserID, token.TokenType)
 	return nil
 }
 
@@ -107,7 +107,7 @@ func (r *tokenRepo) GetByTokenHash(ctx context.Context, tokenHash string) (*mode
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get token by hash, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get token by hash, caused by %v", err)
 		return nil, err
 	}
 
@@ -131,7 +131,7 @@ func (r *tokenRepo) GetTokenWithUser(ctx context.Context, tokenHash string) (*mo
 		if err == pgx.ErrNoRows {
 			return nil, nil, nil
 		}
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get token with user, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get token with user, caused by %v", err)
 		return nil, nil, err
 	}
 
@@ -143,11 +143,11 @@ func (r *tokenRepo) UpdateLastUsed(ctx context.Context, tokenID uuid.UUID, ipAdd
 
 	_, err := r.conn.Exec(ctx, updateLastUsedQuery, tokenID, now, now)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to update token last used token_id %s ip %s, caused by %v", tokenID, ipAddress, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to update token last used token_id %s ip %s, caused by %v", tokenID, ipAddress, err)
 		return err
 	}
 
-	r.logger.Debugfctx(provider.AppLog, ctx, "Token last used updated token_id %s, ip %s", tokenID, ipAddress)
+	r.logger.Debugfctx(logger.AppLog, ctx, "Token last used updated token_id %s, ip %s", tokenID, ipAddress)
 	return nil
 }
 
@@ -156,11 +156,11 @@ func (r *tokenRepo) RevokeToken(ctx context.Context, tokenID uuid.UUID, revokedB
 
 	_, err := r.conn.Exec(ctx, revokeTokenQuery, tokenID, now, revokedBy)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to revoke token token_id %s, caused by %v", tokenID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to revoke token token_id %s, caused by %v", tokenID, err)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Token revoked successfully token_id %s, revoked_by %s, reason %s", tokenID, revokedBy, reason)
+	r.logger.Infofctx(logger.AppLog, ctx, "Token revoked successfully token_id %s, revoked_by %s, reason %s", tokenID, revokedBy, reason)
 	return nil
 }
 
@@ -169,19 +169,19 @@ func (r *tokenRepo) RevokeAllUserTokens(ctx context.Context, userID uuid.UUID, r
 
 	result, err := r.conn.Exec(ctx, revokeAllUserTokensQuery, userID, now, revokedBy)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to revoke all user tokens for user_id %s, caused by %v", userID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to revoke all user tokens for user_id %s, caused by %v", userID, err)
 		return err
 	}
 
 	rowsAffected := result.RowsAffected()
-	r.logger.Infofctx(provider.AppLog, ctx, "All user tokens revoked for user_id %s, revoked_by %s, reason %s, tokens_revoked %d", userID, revokedBy, reason, rowsAffected)
+	r.logger.Infofctx(logger.AppLog, ctx, "All user tokens revoked for user_id %s, revoked_by %s, reason %s, tokens_revoked %d", userID, revokedBy, reason, rowsAffected)
 	return nil
 }
 
 func (r *tokenRepo) GetTokensByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*model.TokenAccess, error) {
 	rows, err := r.conn.Query(ctx, getTokensByUserQuery, userID, limit, offset)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get tokens by user_id %s, caused by %v", userID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get tokens by user_id %s, caused by %v", userID, err)
 		return nil, err
 	}
 	defer rows.Close()
@@ -195,7 +195,7 @@ func (r *tokenRepo) GetTokensByUser(ctx context.Context, userID uuid.UUID, limit
 			&token.RevokedAt, &token.RevokedBy, &token.CreatedAt, &token.UpdatedAt)
 
 		if err != nil {
-			r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to scan token row, caused by %v", err)
+			r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to scan token row, caused by %v", err)
 			return nil, err
 		}
 
@@ -203,7 +203,7 @@ func (r *tokenRepo) GetTokensByUser(ctx context.Context, userID uuid.UUID, limit
 	}
 
 	if err := rows.Err(); err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Row iteration error, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Row iteration error, caused by %v", err)
 		return nil, err
 	}
 

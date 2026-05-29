@@ -1,7 +1,6 @@
 package service
 
 import (
-	"authcenterapi/internal/provider"
 	"authcenterapi/internal/repository"
 	model "authcenterapi/model/entity"
 	"context"
@@ -9,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
+	"zaplio/shared/pkg/logger"
 )
 
 type IService interface {
@@ -42,12 +42,12 @@ type IService interface {
 }
 
 type service struct {
-	logger provider.ILogger
+	logger logger.ILogger
 	redis  *redis.Client
 	repo   *repository.IRepository
 }
 
-func NewService(logger provider.ILogger, redis *redis.Client, repo *repository.IRepository) IService {
+func NewService(logger logger.ILogger, redis *redis.Client, repo *repository.IRepository) IService {
 	return &service{
 		logger: logger,
 		redis:  redis,

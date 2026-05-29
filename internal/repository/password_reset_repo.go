@@ -1,7 +1,6 @@
 package repository
 
 import (
-	"authcenterapi/internal/provider"
 	model "authcenterapi/model/entity"
 	"context"
 	"net"
@@ -9,15 +8,16 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"zaplio/shared/pkg/logger"
 )
 
 type passwordResetRepo struct {
-	logger provider.ILogger
+	logger logger.ILogger
 	conn   *pgx.Conn
 }
 
 // NewPasswordResetRepository creates a new password reset repository
-func NewPasswordResetRepository(logger provider.ILogger, conn *pgx.Conn) PasswordResetRepository {
+func NewPasswordResetRepository(logger logger.ILogger, conn *pgx.Conn) PasswordResetRepository {
 	return &passwordResetRepo{
 		logger: logger,
 		conn:   conn,
@@ -82,11 +82,11 @@ func (r *passwordResetRepo) Create(ctx context.Context, passwordReset *model.Pas
 		passwordReset.UserAgent, passwordReset.CreatedAt, passwordReset.UpdatedAt)
 
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to create password reset error %v, user_id %s", err, passwordReset.UserID)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to create password reset error %v, user_id %s", err, passwordReset.UserID)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Password reset created successfully reset_id %s, user_id %s", passwordReset.ID, passwordReset.UserID)
+	r.logger.Infofctx(logger.AppLog, ctx, "Password reset created successfully reset_id %s, user_id %s", passwordReset.ID, passwordReset.UserID)
 	return nil
 }
 
@@ -103,7 +103,7 @@ func (r *passwordResetRepo) GetByTokenHash(ctx context.Context, tokenHash string
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get password reset by token, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get password reset by token, caused by %v", err)
 		return nil, err
 	}
 
@@ -129,7 +129,7 @@ func (r *passwordResetRepo) GetPasswordResetWithUser(ctx context.Context, tokenH
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get password reset with user, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get password reset with user, caused by %v", err)
 		return nil, err
 	}
 
@@ -142,11 +142,11 @@ func (r *passwordResetRepo) MarkAsUsed(ctx context.Context, passwordResetID uuid
 	query := `UPDATE authentication.password_resets SET used_at = $2, used_ip = $3, user_agent = $4, updated_at = $2 WHERE id = $1`
 	_, err := r.conn.Exec(ctx, query, passwordResetID, now, ipAddress, userAgent)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to mark password reset as used, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to mark password reset as used, caused by %v", err)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Password reset marked as used, reset_id %s", passwordResetID)
+	r.logger.Infofctx(logger.AppLog, ctx, "Password reset marked as used, reset_id %s", passwordResetID)
 	return nil
 }
 
@@ -155,19 +155,19 @@ func (r *passwordResetRepo) DeleteExpired(ctx context.Context) (int64, error) {
 
 	result, err := r.conn.Exec(ctx, deleteExpiredPasswordResetsQuery, now)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to delete expired password resets, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to delete expired password resets, caused by %v", err)
 		return 0, err
 	}
 
 	rowsAffected := result.RowsAffected()
-	r.logger.Infofctx(provider.AppLog, ctx, "Expired password resets deleted, resets_deleted %d", rowsAffected)
+	r.logger.Infofctx(logger.AppLog, ctx, "Expired password resets deleted, resets_deleted %d", rowsAffected)
 	return rowsAffected, nil
 }
 
 func (r *passwordResetRepo) GetByUserID(ctx context.Context, userID uuid.UUID, limit, offset int) ([]*model.PasswordReset, error) {
 	rows, err := r.conn.Query(ctx, getUserPasswordResetsQuery, userID, limit, offset)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get password resets by user, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get password resets by user, caused by %v", err)
 		return nil, err
 	}
 	defer rows.Close()
@@ -181,7 +181,7 @@ func (r *passwordResetRepo) GetByUserID(ctx context.Context, userID uuid.UUID, l
 			&passwordReset.UserAgent, &passwordReset.CreatedAt, &passwordReset.UpdatedAt)
 
 		if err != nil {
-			r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to scan password reset row, caused by %v", err)
+			r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to scan password reset row, caused by %v", err)
 			return nil, err
 		}
 
@@ -189,7 +189,7 @@ func (r *passwordResetRepo) GetByUserID(ctx context.Context, userID uuid.UUID, l
 	}
 
 	if err := rows.Err(); err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Row iteration error, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Row iteration error, caused by %v", err)
 		return nil, err
 	}
 
@@ -201,11 +201,11 @@ func (r *passwordResetRepo) RevokeUserPasswordResets(ctx context.Context, userID
 
 	result, err := r.conn.Exec(ctx, revokeUserPasswordResetsQuery, userID, now)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to revoke user password resets, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to revoke user password resets, caused by %v", err)
 		return err
 	}
 
 	rowsAffected := result.RowsAffected()
-	r.logger.Infofctx(provider.AppLog, ctx, "User password resets revoked, user_id %s, resets_revoked %d", userID, rowsAffected)
+	r.logger.Infofctx(logger.AppLog, ctx, "User password resets revoked, user_id %s, resets_revoked %d", userID, rowsAffected)
 	return nil
 }

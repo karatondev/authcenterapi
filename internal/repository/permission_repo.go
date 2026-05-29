@@ -1,21 +1,21 @@
 package repository
 
 import (
-	"authcenterapi/internal/provider"
 	model "authcenterapi/model/entity"
 	"context"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"zaplio/shared/pkg/logger"
 )
 
 type permissionRepo struct {
-	logger provider.ILogger
+	logger logger.ILogger
 	conn   *pgx.Conn
 }
 
 // NewPermissionRepository creates a new permission repository
-func NewPermissionRepository(logger provider.ILogger, conn *pgx.Conn) PermissionRepository {
+func NewPermissionRepository(logger logger.ILogger, conn *pgx.Conn) PermissionRepository {
 	return &permissionRepo{
 		logger: logger,
 		conn:   conn,
@@ -34,7 +34,7 @@ const (
 func (r *permissionRepo) GetUserPermissions(ctx context.Context, userID uuid.UUID) ([]*model.Permission, error) {
 	rows, err := r.conn.Query(ctx, getUserPermissionsQuery, userID)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get user permissions for user_id %s, caused by %v", userID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get user permissions for user_id %s, caused by %v", userID, err)
 		return nil, err
 	}
 	defer rows.Close()
@@ -49,7 +49,7 @@ func (r *permissionRepo) GetUserPermissions(ctx context.Context, userID uuid.UUI
 			&permission.Conditions, &permission.Metadata, &permission.CreatedAt, &permission.UpdatedAt)
 
 		if err != nil {
-			r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to scan permission row, caused by %v", err)
+			r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to scan permission row, caused by %v", err)
 			return nil, err
 		}
 
@@ -57,7 +57,7 @@ func (r *permissionRepo) GetUserPermissions(ctx context.Context, userID uuid.UUI
 	}
 
 	if err := rows.Err(); err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Row iteration error, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Row iteration error, caused by %v", err)
 		return nil, err
 	}
 

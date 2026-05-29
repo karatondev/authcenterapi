@@ -1,7 +1,6 @@
 package repository
 
 import (
-	"authcenterapi/internal/provider"
 	model "authcenterapi/model/entity"
 	"context"
 	"database/sql"
@@ -10,15 +9,16 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"zaplio/shared/pkg/logger"
 )
 
 type profileRepo struct {
-	logger provider.ILogger
+	logger logger.ILogger
 	conn   *pgx.Conn
 }
 
 // NewProfileRepository creates a new profile repository
-func NewProfileRepository(logger provider.ILogger, conn *pgx.Conn) ProfileRepository {
+func NewProfileRepository(logger logger.ILogger, conn *pgx.Conn) ProfileRepository {
 	return &profileRepo{
 		logger: logger,
 		conn:   conn,
@@ -73,11 +73,11 @@ func (r *profileRepo) Create(ctx context.Context, profile *model.Profile) error 
 		profile.Language, profile.Metadata, profile.CreatedAt, profile.UpdatedAt)
 
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to create profile for user_id %s, caused by %v", profile.UserID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to create profile for user_id %s, caused by %v", profile.UserID, err)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Profile created successfully profile_id %s, user_id %s", profile.ID, profile.UserID)
+	r.logger.Infofctx(logger.AppLog, ctx, "Profile created successfully profile_id %s, user_id %s", profile.ID, profile.UserID)
 	return nil
 }
 
@@ -94,7 +94,7 @@ func (r *profileRepo) GetByUserID(ctx context.Context, userID uuid.UUID) (*model
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get profile by user ID %s, caused by %v", userID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get profile by user ID %s, caused by %v", userID, err)
 		return nil, err
 	}
 
@@ -111,17 +111,17 @@ func (r *profileRepo) Update(ctx context.Context, profile *model.Profile) error 
 		profile.Language, profile.Metadata, profile.UpdatedAt)
 
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to update profile, caused by %v", err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to update profile, caused by %v", err)
 		return err
 	}
 
 	rowsAffected := result.RowsAffected()
 	if rowsAffected == 0 {
-		r.logger.Infof(provider.AppLog, "No profile rows updated - profile_id: %s, user_id: %s", profile.ID, profile.UserID)
+		r.logger.Infof(logger.AppLog, "No profile rows updated - profile_id: %s, user_id: %s", profile.ID, profile.UserID)
 		return sql.ErrNoRows
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Profile updated successfully profile_id %s, user_id %s", profile.ID, profile.UserID)
+	r.logger.Infofctx(logger.AppLog, ctx, "Profile updated successfully profile_id %s, user_id %s", profile.ID, profile.UserID)
 	return nil
 }
 
@@ -150,7 +150,7 @@ func (r *profileRepo) GetUserWithProfile(ctx context.Context, userID uuid.UUID) 
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get user with profile for user_id %s, caused by %v", userID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get user with profile for user_id %s, caused by %v", userID, err)
 		return nil, err
 	}
 
@@ -203,7 +203,7 @@ func (r *profileRepo) GetUserWithProfile(ctx context.Context, userID uuid.UUID) 
 		}
 		if metadata.Valid {
 			if err := json.Unmarshal([]byte(metadata.String), &profile.Metadata); err != nil {
-				r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to unmarshal metadata, caused by %v", err)
+				r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to unmarshal metadata, caused by %v", err)
 			}
 		}
 		if profileCreatedAt.Valid {

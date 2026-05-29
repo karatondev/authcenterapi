@@ -1,13 +1,13 @@
 package repository
 
 import (
-	"authcenterapi/internal/provider"
 	model "authcenterapi/model/entity"
 	"context"
 	"net"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"zaplio/shared/pkg/logger"
 )
 
 // UserRepository interface for user-related operations
@@ -65,12 +65,12 @@ type IRepository struct {
 
 // repo is the base struct that implements common functionality
 type repo struct {
-	logger provider.ILogger
+	logger logger.ILogger
 	conn   *pgx.Conn
 }
 
 // NewRepository creates a new repository instance with all sub-repositories
-func NewRepository(logger provider.ILogger, conn *pgx.Conn) *IRepository {
+func NewRepository(logger logger.ILogger, conn *pgx.Conn) *IRepository {
 	return &IRepository{
 		User:          NewUserRepository(logger, conn),
 		Profile:       NewProfileRepository(logger, conn),

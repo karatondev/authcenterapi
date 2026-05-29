@@ -1,7 +1,6 @@
 package repository
 
 import (
-	"authcenterapi/internal/provider"
 	model "authcenterapi/model/entity"
 	"context"
 	"net"
@@ -9,15 +8,16 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"zaplio/shared/pkg/logger"
 )
 
 type userRepo struct {
-	logger provider.ILogger
+	logger logger.ILogger
 	conn   *pgx.Conn
 }
 
 // NewUserRepository creates a new user repository
-func NewUserRepository(logger provider.ILogger, conn *pgx.Conn) UserRepository {
+func NewUserRepository(logger logger.ILogger, conn *pgx.Conn) UserRepository {
 	return &userRepo{
 		logger: logger,
 		conn:   conn,
@@ -97,11 +97,11 @@ func (r *userRepo) Create(ctx context.Context, user *model.User) error {
 		user.Status, user.TwoFactorEnabled, user.CreatedAt, user.UpdatedAt)
 
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to create user for username %s, caused by %v", user.Username, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to create user for username %s, caused by %v", user.Username, err)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "User created successfully user_id %s, username %s", user.ID, user.Username)
+	r.logger.Infofctx(logger.AppLog, ctx, "User created successfully user_id %s, username %s", user.ID, user.Username)
 	return nil
 }
 
@@ -118,7 +118,7 @@ func (r *userRepo) GetByID(ctx context.Context, id uuid.UUID) (*model.User, erro
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get user by user_id %s, caused by %v", id, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get user by user_id %s, caused by %v", id, err)
 		return nil, err
 	}
 
@@ -138,7 +138,7 @@ func (r *userRepo) GetByEmail(ctx context.Context, email string) (*model.User, e
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get user by email %s, caused by %v", email, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get user by email %s, caused by %v", email, err)
 		return nil, err
 	}
 
@@ -158,7 +158,7 @@ func (r *userRepo) GetByUsernameOrEmail(ctx context.Context, usernameOrEmail str
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to get user by username or email %s, caused by %v", usernameOrEmail, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to get user by username or email %s, caused by %v", usernameOrEmail, err)
 		return nil, err
 	}
 
@@ -174,11 +174,11 @@ func (r *userRepo) Update(ctx context.Context, user *model.User) error {
 		user.TwoFactorSecret, user.UpdatedAt)
 
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to update user for user_id %s, caused by %v", user.ID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to update user for user_id %s, caused by %v", user.ID, err)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "User updated successfully user_id %s", user.ID)
+	r.logger.Infofctx(logger.AppLog, ctx, "User updated successfully user_id %s", user.ID)
 	return nil
 }
 
@@ -187,11 +187,11 @@ func (r *userRepo) UpdateLoginInfo(ctx context.Context, userID uuid.UUID, loginI
 
 	_, err := r.conn.Exec(ctx, updateLoginInfoQuery, userID, now, loginIP, now)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to update login info for user_id %s, caused by %v", userID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to update login info for user_id %s, caused by %v", userID, err)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Login info updated for user_id %s, login_ip %s", userID, loginIP)
+	r.logger.Infofctx(logger.AppLog, ctx, "Login info updated for user_id %s, login_ip %s", userID, loginIP)
 	return nil
 }
 
@@ -201,11 +201,11 @@ func (r *userRepo) IncrementFailedAttempts(ctx context.Context, userID uuid.UUID
 
 	_, err := r.conn.Exec(ctx, incrementFailedAttemptsQuery, userID, lockUntil, now)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to increment failed attempts for user_id %s, caused by %v", userID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to increment failed attempts for user_id %s, caused by %v", userID, err)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Failed login attempts incremented for user_id %s", userID)
+	r.logger.Infofctx(logger.AppLog, ctx, "Failed login attempts incremented for user_id %s", userID)
 	return nil
 }
 
@@ -214,11 +214,11 @@ func (r *userRepo) ResetFailedAttempts(ctx context.Context, userID uuid.UUID) er
 
 	_, err := r.conn.Exec(ctx, resetFailedAttemptsQuery, userID, now)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to reset failed attempts for user_id %s, caused by %v", userID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to reset failed attempts for user_id %s, caused by %v", userID, err)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Failed login attempts reset for user_id %s", userID)
+	r.logger.Infofctx(logger.AppLog, ctx, "Failed login attempts reset for user_id %s", userID)
 	return nil
 }
 
@@ -227,10 +227,10 @@ func (r *userRepo) UpdatePassword(ctx context.Context, userID uuid.UUID, passwor
 
 	_, err := r.conn.Exec(ctx, updatePasswordQuery, userID, passwordHash, now)
 	if err != nil {
-		r.logger.Errorfctx(provider.AppLog, ctx, false, "Failed to update password for user_id %s, caused by %v", userID, err)
+		r.logger.Errorfctx(logger.AppLog, ctx, false, "Failed to update password for user_id %s, caused by %v", userID, err)
 		return err
 	}
 
-	r.logger.Infofctx(provider.AppLog, ctx, "Password updated successfully for user_id %s", userID)
+	r.logger.Infofctx(logger.AppLog, ctx, "Password updated successfully for user_id %s", userID)
 	return nil
 }

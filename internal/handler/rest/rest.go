@@ -1,7 +1,6 @@
 package rest
 
 import (
-	"authcenterapi/internal/provider"
 	"authcenterapi/internal/service"
 	"authcenterapi/util"
 	"net/http"
@@ -9,10 +8,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"zaplio/shared/pkg/logger"
 )
 
 type Rest struct {
-	log       provider.ILogger
+	log       logger.ILogger
 	service   service.IService
 	validator *validator.Validate
 }
@@ -22,7 +22,7 @@ type SuccessResponse struct {
 	Data    interface{} `json:"data,omitempty"`
 }
 
-func NewRest(log provider.ILogger, service service.IService) *Rest {
+func NewRest(log logger.ILogger, service service.IService) *Rest {
 	return &Rest{
 		log:       log,
 		service:   service,
