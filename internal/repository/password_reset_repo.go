@@ -8,16 +8,17 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"zaplio/shared/pkg/logger"
 )
 
 type passwordResetRepo struct {
 	logger logger.ILogger
-	conn   *pgx.Conn
+	conn   *pgxpool.Pool
 }
 
 // NewPasswordResetRepository creates a new password reset repository
-func NewPasswordResetRepository(logger logger.ILogger, conn *pgx.Conn) PasswordResetRepository {
+func NewPasswordResetRepository(logger logger.ILogger, conn *pgxpool.Pool) PasswordResetRepository {
 	return &passwordResetRepo{
 		logger: logger,
 		conn:   conn,

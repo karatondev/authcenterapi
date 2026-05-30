@@ -39,7 +39,7 @@ func (rs *Rest) CreateServer(address string) (*http.Server, error) {
 	r.Use(rs.corsMiddleware())
 
 	// Add logging middleware
-	r.Use(gin.Logger())
+	r.Use(rs.requestLoggingMiddleware())
 	r.Use(gin.Recovery())
 
 	// Register routes
@@ -51,6 +51,14 @@ func (rs *Rest) CreateServer(address string) (*http.Server, error) {
 	}
 
 	return server, nil
+}
+
+func (rs *Rest) requestLoggingMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		rs.log.Infofctx(logger.AppLog, c.Request.Context(), "HTTP %s %s - client_ip=%s", c.Request.Method, c.Request.URL.Path, c.ClientIP())
+		c.Next()
+		rs.log.Infofctx(logger.AppLog, c.Request.Context(), "HTTP %s %s - status=%d", c.Request.Method, c.Request.URL.Path, c.Writer.Status())
+	}
 }
 
 func (rs *Rest) registerRoutes(router *gin.Engine) {

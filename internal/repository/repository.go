@@ -6,7 +6,7 @@ import (
 	"net"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"zaplio/shared/pkg/logger"
 )
 
@@ -66,11 +66,11 @@ type IRepository struct {
 // repo is the base struct that implements common functionality
 type repo struct {
 	logger logger.ILogger
-	conn   *pgx.Conn
+	conn   *pgxpool.Pool
 }
 
 // NewRepository creates a new repository instance with all sub-repositories
-func NewRepository(logger logger.ILogger, conn *pgx.Conn) *IRepository {
+func NewRepository(logger logger.ILogger, conn *pgxpool.Pool) *IRepository {
 	return &IRepository{
 		User:          NewUserRepository(logger, conn),
 		Profile:       NewProfileRepository(logger, conn),

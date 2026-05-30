@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"zaplio/shared/pkg/logger"
 )
 
 // Authentication endpoints
@@ -20,6 +21,8 @@ func (rs *Rest) Register(c *gin.Context) {
 	if err := rs.bindAndValidate(c, &req); err != nil {
 		return
 	}
+
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "Register request: username=%s, email=%s", req.Username, req.Email)
 
 	user, err := rs.service.Register(c.Request.Context(), &req)
 	if err != nil {
@@ -40,6 +43,8 @@ func (rs *Rest) Login(c *gin.Context) {
 	clientIP := rs.getClientIP(c)
 	userAgent := c.GetHeader("User-Agent")
 
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "Login request: username=%s, client_ip=%s", req.Username, clientIP)
+
 	response, err := rs.service.Login(c.Request.Context(), &req, clientIP, userAgent)
 	if err != nil {
 		rs.errorResponse(c, http.StatusUnauthorized, err.Error())
@@ -56,6 +61,8 @@ func (rs *Rest) RefreshToken(c *gin.Context) {
 		return
 	}
 
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "RefreshToken request received")
+
 	response, err := rs.service.RefreshToken(c.Request.Context(), &req)
 	if err != nil {
 		rs.errorResponse(c, http.StatusUnauthorized, err.Error())
@@ -71,6 +78,8 @@ func (rs *Rest) ForgotPassword(c *gin.Context) {
 	if err := rs.bindAndValidate(c, &req); err != nil {
 		return
 	}
+
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "ForgotPassword request: email=%s", req.Email)
 
 	err := rs.service.ForgotPassword(c.Request.Context(), &req)
 	if err != nil {
@@ -91,6 +100,8 @@ func (rs *Rest) ResetPassword(c *gin.Context) {
 	clientIP := rs.getClientIP(c)
 	userAgent := c.GetHeader("User-Agent")
 
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "ResetPassword request: client_ip=%s", clientIP)
+
 	err := rs.service.ResetPassword(c.Request.Context(), &req, clientIP, userAgent)
 	if err != nil {
 		rs.errorResponse(c, http.StatusBadRequest, err.Error())
@@ -110,6 +121,8 @@ func (rs *Rest) VerifyEmail(c *gin.Context) {
 	if err := rs.bindAndValidate(c, &req); err != nil {
 		return
 	}
+
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "VerifyEmail request received")
 
 	err := rs.service.VerifyEmail(c.Request.Context(), req.Token)
 	if err != nil {
@@ -151,6 +164,8 @@ func (rs *Rest) LoginWithGoogle(c *gin.Context) {
 	clientIP := rs.getClientIP(c)
 	userAgent := c.GetHeader("User-Agent")
 
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "LoginWithGoogle request: client_ip=%s", clientIP)
+
 	response, err := rs.service.LoginWithGoogle(c.Request.Context(), req.Token, clientIP, userAgent)
 	if err != nil {
 		rs.errorResponse(c, http.StatusBadRequest, err.Error())
@@ -169,6 +184,8 @@ func (rs *Rest) GetProfile(c *gin.Context) {
 		rs.errorResponse(c, http.StatusUnauthorized, MsgUnauthorized)
 		return
 	}
+
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "GetProfile request: user_id=%s", userID)
 
 	profile, err := rs.service.GetUserProfile(c.Request.Context(), userID.(uuid.UUID))
 	if err != nil {
@@ -192,6 +209,8 @@ func (rs *Rest) UpdateProfile(c *gin.Context) {
 		return
 	}
 
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "UpdateProfile request: user_id=%s", userID)
+
 	profile, err := rs.service.UpdateProfile(c.Request.Context(), userID.(uuid.UUID), &req)
 	if err != nil {
 		rs.errorResponse(c, http.StatusBadRequest, err.Error())
@@ -214,6 +233,8 @@ func (rs *Rest) ChangePassword(c *gin.Context) {
 		return
 	}
 
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "ChangePassword request: user_id=%s", userID)
+
 	err := rs.service.ChangePassword(c.Request.Context(), userID.(uuid.UUID), &req)
 	if err != nil {
 		rs.errorResponse(c, http.StatusBadRequest, err.Error())
@@ -231,6 +252,8 @@ func (rs *Rest) Logout(c *gin.Context) {
 		return
 	}
 
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "Logout request received")
+
 	err := rs.service.Logout(c.Request.Context(), token)
 	if err != nil {
 		rs.errorResponse(c, http.StatusBadRequest, err.Error())
@@ -247,6 +270,8 @@ func (rs *Rest) LogoutAll(c *gin.Context) {
 		rs.errorResponse(c, http.StatusUnauthorized, MsgUnauthorized)
 		return
 	}
+
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "LogoutAll request: user_id=%s", userID)
 
 	err := rs.service.LogoutAll(c.Request.Context(), userID.(uuid.UUID))
 	if err != nil {
@@ -287,6 +312,8 @@ func (rs *Rest) RevokeToken(c *gin.Context) {
 		return
 	}
 
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "RevokeToken request received")
+
 	err := rs.service.RevokeToken(c.Request.Context(), req.Token)
 	if err != nil {
 		rs.errorResponse(c, http.StatusBadRequest, err.Error())
@@ -303,6 +330,8 @@ func (rs *Rest) ValidateToken(c *gin.Context) {
 		rs.errorResponse(c, http.StatusUnauthorized, MsgUnauthorized)
 		return
 	}
+
+	rs.log.Infofctx(logger.AppLog, c.Request.Context(), "ValidateToken request received")
 
 	rs.successResponse(c, http.StatusOK, MsgTokenValid, user)
 }

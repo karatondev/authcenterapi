@@ -5,11 +5,12 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func NewPostgresConnection(ctx context.Context) (*pgx.Conn, error) {
+func NewPostgresConnection(ctx context.Context) (*pgxpool.Pool, error) {
 	cfg := util.Configuration.Postgres
 
 	dsn := fmt.Sprintf(
@@ -22,9 +23,33 @@ func NewPostgresConnection(ctx context.Context) (*pgx.Conn, error) {
 		strings.Join(cfg.Options, "&"),
 	)
 
-	conn, err := pgx.Connect(ctx, dsn)
+	poolConfig, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		return nil, err
 	}
-	return conn, nil
+
+	if cfg.MaxConns > 0 {
+		poolConfig.MaxConns = cfg.MaxConns
+	}
+	if cfg.MinConns > 0 {
+		poolConfig.MinConns = cfg.MinConns
+	}
+	if cfg.MaxConnLifetimeSecs > 0 {
+		poolConfig.MaxConnLifetime = time.Duration(cfg.MaxConnLifetimeSecs) * time.Second
+	}
+	if cfg.MaxConnIdleTimeSecs > 0 {
+		poolConfig.MaxConnIdleTime = time.Duration(cfg.MaxConnIdleTimeSecs) * time.Second
+	}
+
+	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := pool.Ping(ctx); err != nil {
+		pool.Close()
+		return nil, err
+	}
+
+	return pool, nil
 }

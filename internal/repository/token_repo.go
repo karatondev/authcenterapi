@@ -8,16 +8,17 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"zaplio/shared/pkg/logger"
 )
 
 type tokenRepo struct {
 	logger logger.ILogger
-	conn   *pgx.Conn
+	conn   *pgxpool.Pool
 }
 
 // NewTokenRepository creates a new token repository
-func NewTokenRepository(logger logger.ILogger, conn *pgx.Conn) TokenRepository {
+func NewTokenRepository(logger logger.ILogger, conn *pgxpool.Pool) TokenRepository {
 	return &tokenRepo{
 		logger: logger,
 		conn:   conn,
@@ -147,7 +148,7 @@ func (r *tokenRepo) UpdateLastUsed(ctx context.Context, tokenID uuid.UUID, ipAdd
 		return err
 	}
 
-	r.logger.Debugfctx(logger.AppLog, ctx, "Token last used updated token_id %s, ip %s", tokenID, ipAddress)
+	r.logger.Infofctx(logger.AppLog, ctx, "Token last used updated token_id %s, ip %s", tokenID, ipAddress)
 	return nil
 }
 

@@ -8,16 +8,17 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"zaplio/shared/pkg/logger"
 )
 
 type userRepo struct {
 	logger logger.ILogger
-	conn   *pgx.Conn
+	conn   *pgxpool.Pool
 }
 
 // NewUserRepository creates a new user repository
-func NewUserRepository(logger logger.ILogger, conn *pgx.Conn) UserRepository {
+func NewUserRepository(logger logger.ILogger, conn *pgxpool.Pool) UserRepository {
 	return &userRepo{
 		logger: logger,
 		conn:   conn,

@@ -5,17 +5,17 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"zaplio/shared/pkg/logger"
 )
 
 type permissionRepo struct {
 	logger logger.ILogger
-	conn   *pgx.Conn
+	conn   *pgxpool.Pool
 }
 
 // NewPermissionRepository creates a new permission repository
-func NewPermissionRepository(logger logger.ILogger, conn *pgx.Conn) PermissionRepository {
+func NewPermissionRepository(logger logger.ILogger, conn *pgxpool.Pool) PermissionRepository {
 	return &permissionRepo{
 		logger: logger,
 		conn:   conn,

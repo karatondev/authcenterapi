@@ -9,16 +9,17 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"zaplio/shared/pkg/logger"
 )
 
 type profileRepo struct {
 	logger logger.ILogger
-	conn   *pgx.Conn
+	conn   *pgxpool.Pool
 }
 
 // NewProfileRepository creates a new profile repository
-func NewProfileRepository(logger logger.ILogger, conn *pgx.Conn) ProfileRepository {
+func NewProfileRepository(logger logger.ILogger, conn *pgxpool.Pool) ProfileRepository {
 	return &profileRepo{
 		logger: logger,
 		conn:   conn,
