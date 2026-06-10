@@ -80,6 +80,13 @@ func (rs *Rest) registerRoutes(router *gin.Engine) {
 
 			// OAuth routes
 			auth.POST("/google", rs.LoginWithGoogle)
+
+			// Token validation (forward-auth): accepts any subpath
+			validate := auth.Group("/validate", rs.authMiddleware())
+			{
+				validate.GET("/*path", rs.ValidateToken)
+				validate.POST("/*path", rs.ValidateToken)
+			}
 		}
 
 		// Protected routes (require authentication)
